@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Code2,
-  DollarSign,
   ExternalLink,
   FileSpreadsheet,
-  HelpCircle,
   Landmark,
   Link2,
+  Pencil,
   Plus,
   QrCode,
-  Receipt,
   RefreshCw,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   X,
@@ -31,7 +31,7 @@ import { ProjectStorySection } from './components/ProjectStorySection';
 const GITHUB_REPO_URL = 'https://github.com/KelpieAP/conciliaya';
 
 function fmt(amount: number): string {
-  return `$${amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN`;
+  return `$${amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export default function App() {
@@ -47,12 +47,14 @@ export default function App() {
   const [chargeMethod, setChargeMethod] = useState<ChargeMethod>('qr');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [selectedBankId, setSelectedBankId] = useState('default_primary');
+  const [showAdvancedBank, setShowAdvancedBank] = useState(false);
+  const [showAmountEditor, setShowAmountEditor] = useState(false);
+  const [changingMethod, setChangingMethod] = useState(false);
+
   const [loadingCharge, setLoadingCharge] = useState(false);
   const [syncingApi, setSyncingApi] = useState(false);
   const [syncBanner, setSyncBanner] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  // Edit amount inline
   const [editingAmount, setEditingAmount] = useState('');
 
   // New invoice modal
@@ -104,7 +106,7 @@ export default function App() {
         if (!res.ok) return;
         const data = await res.json();
         if (data.updated) {
-          loadDashboard();
+          await loadDashboard();
         }
       } catch {
         // ignore
@@ -112,6 +114,13 @@ export default function App() {
     }, 3000);
     return () => clearInterval(timer);
   }, [activeInvoice, loadDashboard]);
+
+  const handleSelectInvoice = (id: string) => {
+    setSelectedId(id);
+    setError(null);
+    setChangingMethod(false);
+    setShowAmountEditor(false);
+  };
 
   const handleGenerateCharge = async () => {
     if (!activeInvoice) return;
@@ -130,6 +139,7 @@ export default function App() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error generando cobro');
+      setChangingMethod(false);
       await loadDashboard();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error inesperado');
@@ -152,6 +162,7 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'No se pudo actualizar');
       setEditingAmount('');
+      setShowAmountEditor(false);
       await loadDashboard();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error actualizando monto');
@@ -167,6 +178,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ partialHalf }),
       });
+      setChangingMethod(false);
       await loadDashboard();
     } finally {
       setLoadingCharge(false);
@@ -181,7 +193,7 @@ export default function App() {
       const data = await res.json();
       if (res.ok) {
         setSyncBanner(
-          `Consultadas ${data.fetchedFromPey} transacciones reales en GET /transaction/api-key · ${data.matchedCount} factura(s) conciliadas automáticamente.`
+          `Consultadas ${data.fetchedFromPey} transacciones en pey · ${data.matchedCount} factura(s) conciliadas.`
         );
         await loadDashboard();
       }
@@ -208,7 +220,7 @@ export default function App() {
       setNewClient('');
       setNewRfc('');
       setNewConcept('');
-      setSelectedId(data.invoice.id);
+      handleSelectInvoice(data.invoice.id);
       await loadDashboard();
     }
   };
@@ -243,484 +255,559 @@ export default function App() {
     await loadDashboard();
   };
 
+  // Determine current 1-2-3 step for interactive guide
+  const currentStep = !activeInvoice
+    ? 1
+    : activeInvoice.status === 'paid'
+      ? 3
+      : activeInvoice.peyReferenceId && !changingMethod
+        ? 2
+        : 1;
+
+  const isWaitingForPayment =
+    Boolean(activeInvoice?.peyReferenceId) &&
+    activeInvoice?.status !== 'paid' &&
+    !changingMethod;
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#14211D]">
+      {/* Minimal Breathable Header */}
+      <header className="sticky top-0 z-30 border-b border-[#E7E5E0] bg-[#FAF9F6]/90 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+          {/* Brand */}
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-950 text-emerald-400 shadow-xs">
-              <FileSpreadsheet className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#14211D] text-emerald-300 shadow-2xs">
+              <FileSpreadsheet className="h-4.5 w-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-base font-bold tracking-tight text-slate-900">
+                <span className="text-base font-bold tracking-tight text-[#14211D]">
                   ConciliaYa
                 </span>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                  CoDi® · $0 comisión
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                  {peyMode === 'production' ? 'En vivo' : 'Sandbox'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">
-                Facturas + Payment Links + Conciliación API ({peyMode})
-              </p>
+              <p className="text-[11px] text-[#57534E]">CoDi® · $0.00 comisión</p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Center 3-Tab Pill */}
+          <nav className="inline-flex rounded-2xl border border-[#E7E5E0] bg-[#F2EFE9] p-1">
+            <button
+              type="button"
+              onClick={() => setTab('invoices')}
+              className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === 'invoices'
+                  ? 'bg-white text-[#14211D] shadow-xs'
+                  : 'text-[#57534E] hover:text-[#14211D]'
+              }`}
+            >
+              Facturas
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('reconcile')}
+              className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === 'reconcile'
+                  ? 'bg-white text-[#14211D] shadow-xs'
+                  : 'text-[#57534E] hover:text-[#14211D]'
+              }`}
+            >
+              Conciliación
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('accounts')}
+              className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                tab === 'accounts'
+                  ? 'bg-white text-[#14211D] shadow-xs'
+                  : 'text-[#57534E] hover:text-[#14211D]'
+              }`}
+            >
+              Cuentas CLABE
+            </button>
+          </nav>
+
+          {/* Right Controls */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setDemoMode((d) => !d)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                 demoMode
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                  : 'border-[#E7E5E0] bg-white text-[#57534E]'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              Demo $0.01 MXN: {demoMode ? 'ON' : 'OFF'}
-            </button>
-
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => setTab('invoices')}
-                className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                  tab === 'invoices' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                Facturas y Cobro
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('reconcile')}
-                className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                  tab === 'reconcile' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                Conciliación API
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('accounts')}
-                className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                  tab === 'accounts' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                Cuentas CLABE
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setLegalModal('howto')}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <HelpCircle className="h-3.5 w-3.5 text-indigo-600" />
-              Cómo funciona
+              <Sparkles className="h-3.5 w-3.5 text-[#059669]" />
+              Demo $0.01: {demoMode ? 'ON' : 'OFF'}
             </button>
 
             <a
               href={GITHUB_REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-indigo-950 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-indigo-900"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#14211D] px-3.5 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-[#1F332D]"
             >
               <Code2 className="h-3.5 w-3.5" />
-              Ver el código
+              Código
             </a>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        {/* Hero */}
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        {/* Compact Hero + Inline Summary Strip */}
+        <section className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
-            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3.5 py-1 text-[11px] font-bold tracking-wide text-slate-700">
+            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#E7E5E0] bg-white px-3 py-1 text-[11px] font-semibold text-[#57534E]">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Hackatón México 2026 · Proyecto participante
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Facturas que se concilian solas con CoDi®.
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#14211D] sm:text-4xl">
+              Cobra facturas y concílialas en 1 clic.
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Cobra con <strong>QR CoDi®</strong>, <strong>CoDi® Push</strong> o{' '}
-              <strong>Links Multi-Abono</strong> y concilia automático desde{' '}
-              <code className="font-mono text-xs">api.pey.mx</code>.
+            <p className="mt-1.5 max-w-xl text-sm text-[#57534E]">
+              Sin revisar estados de cuenta ni pagar comisiones: cobra con <strong>CoDi®</strong> vía{' '}
+              <strong>pey</strong> y cada factura se marca pagada sola.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowNewModal(true)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl bg-indigo-950 px-4 py-2.5 text-xs font-bold text-emerald-300 shadow-xs hover:bg-indigo-900"
-          >
-            <Plus className="h-4 w-4" />
-            Nueva factura
-          </button>
-        </div>
-
-        {/* KPI Bar */}
-        {stats && (
-          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <Receipt className="h-4 w-4 text-indigo-600" />
-                Total facturado
-              </div>
-              <div className="mt-1 text-xl font-extrabold text-slate-900">
-                {fmt(stats.totalBilledMxn)}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <DollarSign className="h-4 w-4 text-emerald-600" />
-                Cobrado y conciliado
-              </div>
-              <div className="mt-1 text-xl font-extrabold text-emerald-700">
-                {fmt(stats.totalCollectedMxn)}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <CheckCircle2 className="h-4 w-4 text-indigo-600" />
-                Facturas liquidadas
-              </div>
-              <div className="mt-1 text-xl font-extrabold text-slate-900">
-                {stats.reconciledCount} / {stats.totalInvoices}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                Comisiones ahorradas
-              </div>
-              <div className="mt-1 text-xl font-extrabold text-emerald-700">
-                {fmt(stats.savedCommissionMxn)}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 1: INVOICES & MULTI-METHOD COLLECTION */}
-        {tab === 'invoices' && (
-          <div className="grid items-start gap-6 lg:grid-cols-12">
-            {/* Left: Invoice list */}
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs lg:col-span-7">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <h2 className="text-sm font-bold text-slate-900">Cuentas por cobrar</h2>
-                <span className="text-xs text-slate-500">
-                  Selecciona una factura para cobrar o conciliar →
+          {stats && (
+            <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-[#E7E5E0] bg-white px-5 py-3 shadow-2xs">
+              <div>
+                <span className="block text-[11px] text-[#57534E]">Cobrado</span>
+                <span className="text-lg font-bold text-[#14211D]">
+                  {fmt(stats.totalCollectedMxn)}
                 </span>
               </div>
-              <div className="divide-y divide-slate-100">
-                {invoices.map((inv) => {
-                  const selected = inv.id === activeInvoice?.id;
-                  return (
-                    <div
-                      key={inv.id}
-                      onClick={() => {
-                        setSelectedId(inv.id);
-                        setError(null);
-                      }}
-                      className={`cursor-pointer px-5 py-4 transition ${
-                        selected ? 'bg-indigo-50/70' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-indigo-950">
-                            {inv.folio}
-                          </span>
-                          {inv.status === 'paid' ? (
-                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                              Conciliada ✓
-                            </span>
-                          ) : inv.status === 'partial' ? (
-                            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
-                              Abono parcial
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-                              Pendiente
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-right font-mono text-sm font-bold text-slate-900">
-                          {fmt(inv.remainingAmountMxn)}
-                          {inv.status === 'partial' && (
-                            <span className="ml-1.5 text-[11px] font-normal text-slate-500">
-                              de {fmt(inv.amountMxn)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <p className="mt-1 text-sm font-semibold text-slate-900">{inv.clientName}</p>
-                      <p className="text-xs text-slate-500">
-                        {inv.concept} · RFC {inv.clientRfc} · {inv.dueDate}
-                      </p>
-                    </div>
-                  );
-                })}
+              <div className="h-8 w-px bg-[#E7E5E0]" />
+              <div>
+                <span className="block text-[11px] text-[#57534E]">Por cobrar</span>
+                <span className="text-lg font-bold text-[#14211D]">{fmt(stats.pendingMxn)}</span>
+              </div>
+              <div className="h-8 w-px bg-[#E7E5E0]" />
+              <div>
+                <span className="block text-[11px] text-emerald-700">Ahorrado</span>
+                <span className="text-lg font-bold text-[#059669]">
+                  {fmt(stats.savedCommissionMxn)}
+                </span>
               </div>
             </div>
+          )}
+        </section>
 
-            {/* Right: Collection Panel */}
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5">
-              {activeInvoice && (
-                <div className="space-y-4">
-                  <div className="border-b border-slate-100 pb-4">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-indigo-700">
-                        {activeInvoice.folio}
-                      </span>
-                      <span className="text-xs text-slate-500">{activeInvoice.dueDate}</span>
-                    </div>
-                    <h2 className="mt-1 text-lg font-bold text-slate-900">
-                      {activeInvoice.clientName}
-                    </h2>
-                    <p className="text-xs text-slate-500">{activeInvoice.concept}</p>
-
-                    <div className="mt-3 flex items-baseline justify-between rounded-2xl bg-slate-50 p-3">
-                      <div>
-                        <span className="text-[11px] text-slate-500">Saldo pendiente</span>
-                        <p className="text-xl font-extrabold text-slate-900">
-                          {fmt(activeInvoice.remainingAmountMxn)}
-                        </p>
-                      </div>
-                      {demoMode && activeInvoice.status !== 'paid' && (
-                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
-                          Cobro Demo: $0.01 MXN
-                        </span>
-                      )}
-                    </div>
+        {/* TAB 1: FACTURAS (GUIDED 3-STEP FLOW) */}
+        {tab === 'invoices' && (
+          <div className="space-y-6">
+            {/* Interactive 3-Step Guide */}
+            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#E7E5E0] bg-white p-2 shadow-2xs">
+              {[
+                { n: 1, label: '1. Elige una factura' },
+                { n: 2, label: '2. Paga con CoDi®' },
+                { n: 3, label: '3. Conciliada sola' },
+              ].map((step) => {
+                const active = currentStep === step.n;
+                const done = currentStep > step.n;
+                return (
+                  <div
+                    key={step.n}
+                    className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                      active
+                        ? 'bg-[#14211D] text-white'
+                        : done
+                          ? 'bg-emerald-50 text-emerald-800'
+                          : 'text-[#78716C]'
+                    }`}
+                  >
+                    {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+                    <span className="truncate">{step.label}</span>
                   </div>
+                );
+              })}
+            </div>
 
-                  {activeInvoice.status === 'paid' ? (
-                    <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-                      <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
-                      <h3 className="text-base font-bold text-emerald-950">
-                        Factura 100% conciliada vía pey
-                      </h3>
-                      <p className="text-xs text-emerald-800">
-                        Liquidada con método <strong>{activeInvoice.activeMethod || 'qr'}</strong> (
-                        {activeInvoice.paidVia || 'webhook'}). Comisión pagada: <strong>$0.00</strong>.
-                      </p>
+            <div className="grid items-start gap-6 lg:grid-cols-12">
+              {/* Left 5 cols: Simple Airy Invoice List */}
+              <div className="overflow-hidden rounded-3xl border border-[#E7E5E0] bg-white shadow-2xs lg:col-span-5">
+                <div className="flex items-center justify-between border-b border-[#E7E5E0] px-5 py-4">
+                  <h2 className="text-sm font-bold text-[#14211D]">Tus facturas</h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewModal(true)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F2EFE9] px-3 py-1 text-xs font-semibold text-[#14211D] hover:bg-[#E7E5E0]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Nueva
+                  </button>
+                </div>
+
+                <div className="divide-y divide-[#F2EFE9]">
+                  {invoices.map((inv) => {
+                    const selected = inv.id === activeInvoice?.id;
+                    return (
                       <button
+                        key={inv.id}
                         type="button"
-                        onClick={() => setTab('reconcile')}
-                        className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+                        onClick={() => handleSelectInvoice(inv.id)}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left transition ${
+                          selected ? 'bg-[#F2EFE9]/80' : 'hover:bg-[#FAF9F6]'
+                        }`}
                       >
-                        Ver en libro de Conciliación API
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      {/* Method Selector */}
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700">
-                          Elige cómo cobrar esta factura con pey
-                        </label>
-                        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setChargeMethod('qr')}
-                            className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-2 text-[11px] font-bold ${
-                              chargeMethod === 'qr'
-                                ? 'border-indigo-950 bg-indigo-950 text-emerald-300'
-                                : 'border-slate-200 bg-white text-slate-700'
-                            }`}
-                          >
-                            <QrCode className="h-4 w-4" />
-                            QR CoDi®
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setChargeMethod('push')}
-                            className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-2 text-[11px] font-bold ${
-                              chargeMethod === 'push'
-                                ? 'border-indigo-950 bg-indigo-950 text-emerald-300'
-                                : 'border-slate-200 bg-white text-slate-700'
-                            }`}
-                          >
-                            <Smartphone className="h-4 w-4" />
-                            CoDi® Push
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setChargeMethod('payment_link')}
-                            className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-2 text-[11px] font-bold ${
-                              chargeMethod === 'payment_link'
-                                ? 'border-indigo-950 bg-indigo-950 text-emerald-300'
-                                : 'border-slate-200 bg-white text-slate-700'
-                            }`}
-                          >
-                            <Link2 className="h-4 w-4" />
-                            Link Abonos
-                          </button>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-sm font-bold text-[#14211D]">
+                              {inv.clientName}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-[#57534E]">
+                            {inv.folio} · {inv.dueDate}
+                          </p>
                         </div>
+
+                        <div className="shrink-0 text-right">
+                          <div className="font-mono text-sm font-bold text-[#14211D]">
+                            {fmt(inv.remainingAmountMxn)}
+                          </div>
+                          <span
+                            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              inv.status === 'paid'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : inv.status === 'partial'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-[#F2EFE9] text-[#57534E]'
+                            }`}
+                          >
+                            {inv.status === 'paid'
+                              ? 'Conciliada ✓'
+                              : inv.status === 'partial'
+                                ? 'Abono 50%'
+                                : 'Pendiente'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right 7 cols: Single-Purpose Action Card */}
+              <div className="rounded-3xl border border-[#E7E5E0] bg-white p-7 shadow-2xs lg:col-span-7">
+                {activeInvoice && (
+                  <>
+                    {/* Header of Selected Invoice */}
+                    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F2EFE9] pb-5">
+                      <div>
+                        <span className="font-mono text-xs font-semibold text-[#57534E]">
+                          {activeInvoice.folio} · RFC {activeInvoice.clientRfc}
+                        </span>
+                        <h2 className="mt-1 text-xl font-bold text-[#14211D]">
+                          {activeInvoice.clientName}
+                        </h2>
+                        <p className="mt-0.5 text-xs text-[#57534E]">{activeInvoice.concept}</p>
                       </div>
 
-                      {chargeMethod === 'push' && (
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">
-                            Celular del cliente con CoDi® (10 dígitos)
-                          </label>
-                          <input
-                            type="tel"
-                            maxLength={10}
-                            value={phoneNumber}
-                            onChange={(e) =>
-                              setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))
-                            }
-                            placeholder="5512345678"
-                            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-                          />
-                        </div>
-                      )}
-
-                      {bankAccounts.length > 0 && (
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700">
-                            Cuenta receptora (`bankAccountId`)
-                          </label>
-                          <select
-                            value={selectedBankId}
-                            onChange={(e) => setSelectedBankId(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                      <div className="text-right">
+                        <span className="block text-[11px] text-[#57534E]">
+                          {activeInvoice.status === 'paid' ? 'Total liquidado' : 'Saldo pendiente'}
+                        </span>
+                        <span className="font-mono text-2xl font-extrabold text-[#14211D]">
+                          {fmt(
+                            activeInvoice.status === 'paid'
+                              ? activeInvoice.amountMxn
+                              : activeInvoice.remainingAmountMxn
+                          )}{' '}
+                          <span className="text-xs font-semibold text-[#57534E]">MXN</span>
+                        </span>
+                        {activeInvoice.status !== 'paid' && !isWaitingForPayment && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAmountEditor((s) => !s)}
+                            className="mt-1 inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#57534E] hover:text-[#14211D]"
                           >
-                            {bankAccounts.map((b) => (
-                              <option key={b.id} value={b.id}>
-                                {b.alias} ({b.clabeMasked}) · {b.codiStatus}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
+                            <Pencil className="h-3 w-3" />
+                            Editar monto
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
-                      {error && (
-                        <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                          {error}
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={loadingCharge}
-                        onClick={handleGenerateCharge}
-                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-3 text-xs font-bold text-white hover:bg-indigo-800 disabled:opacity-60"
-                      >
-                        <Zap className="h-4 w-4" />
-                        {loadingCharge
-                          ? 'Generando en api.pey.mx...'
-                          : `Generar cobro (${demoMode ? '$0.01 MXN Demo' : fmt(activeInvoice.remainingAmountMxn)})`}
-                      </button>
-
-                      {/* Update invoice / payment-link amount */}
-                      <div className="flex gap-2 border-t border-slate-100 pt-3">
+                    {/* Inline Amount Editor (hidden until user clicks Editar monto) */}
+                    {showAmountEditor && activeInvoice.status !== 'paid' && (
+                      <div className="mt-4 flex items-center gap-2 rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] p-3">
                         <input
                           type="number"
                           value={editingAmount}
                           onChange={(e) => setEditingAmount(e.target.value)}
-                          placeholder="Nuevo total (ej. 5000)"
-                          className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs"
+                          placeholder="Nuevo monto MXN"
+                          className="flex-1 rounded-xl border border-[#E7E5E0] bg-white px-3 py-2 font-mono text-xs"
                         />
                         <button
                           type="button"
                           onClick={handleUpdateAmount}
-                          className="cursor-pointer rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          className="cursor-pointer rounded-xl bg-[#14211D] px-4 py-2 text-xs font-semibold text-white"
                         >
-                          Ajustar monto
+                          Guardar
                         </button>
                       </div>
+                    )}
 
-                      {/* Active pending payment box */}
-                      {activeInvoice.peyReferenceId && (
-                        <div className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 text-center">
-                          {activeInvoice.qrDataUrl && (
-                            <>
-                              <p className="text-xs font-bold text-slate-800">
-                                Escanea desde tu app bancaria con CoDi®
-                              </p>
+                    {/* STATE 3: CONCILIATED */}
+                    {activeInvoice.status === 'paid' ? (
+                      <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-7 text-center">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                          <CheckCircle2 className="h-7 w-7" />
+                        </div>
+                        <h3 className="mt-3 text-lg font-bold text-[#14211D]">
+                          ¡Factura conciliada automáticamente!
+                        </h3>
+                        <p className="mt-1 text-xs text-[#57534E]">
+                          Pago recibido vía <strong>pey</strong> ({activeInvoice.paidVia || 'webhook'}) · Comisión pagada:{' '}
+                          <strong className="text-emerald-700">$0.00 MXN</strong>
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setTab('reconcile')}
+                          className="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#14211D] px-5 py-2.5 text-xs font-bold text-emerald-300 hover:bg-[#1F332D]"
+                        >
+                          Ver en Conciliación
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : isWaitingForPayment ? (
+                      /* STATE 2: WAITING FOR PAYMENT (Replaces form cleanly!) */
+                      <div className="mt-6 space-y-5 text-center">
+                        <div className="flex items-center justify-between text-xs">
+                          <button
+                            type="button"
+                            onClick={() => setChangingMethod(true)}
+                            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#57534E] hover:text-[#14211D]"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                            Cambiar método
+                          </button>
+                          <span className="rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-800">
+                            {activeInvoice.isDemo
+                              ? 'Cobro Demo: $0.01 MXN'
+                              : `Total: ${fmt(activeInvoice.remainingAmountMxn)} MXN`}
+                          </span>
+                        </div>
+
+                        {activeInvoice.qrDataUrl && (
+                          <div className="py-2">
+                            <div className="inline-block rounded-3xl border-2 border-[#14211D] bg-white p-4 shadow-xs">
                               <img
                                 src={activeInvoice.qrDataUrl}
                                 alt="QR CoDi ConciliaYa"
-                                className="mx-auto h-44 w-44 rounded-xl border-2 border-indigo-950 bg-white p-1.5"
+                                className="h-52 w-52"
                               />
-                            </>
-                          )}
-                          {activeInvoice.activeMethod === 'push' && (
-                            <p className="text-xs font-semibold text-indigo-900">
-                              Push CoDi® enviado al {activeInvoice.phoneMasked} · esperando aprobación...
-                            </p>
-                          )}
-                          {activeInvoice.paymentLinkUrl && (
-                            <div className="space-y-2">
-                              <p className="text-xs font-bold text-indigo-950">
-                                Link de Pago Multi-Abono generado
-                              </p>
-                              <a
-                                href={activeInvoice.paymentLinkUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-indigo-700 shadow-xs hover:underline"
-                              >
-                                Abrir checkout pey
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </a>
                             </div>
-                          )}
+                            <p className="mt-3 text-sm font-semibold text-[#14211D]">
+                              Escanea este QR desde la app de tu banco con CoDi®
+                            </p>
+                          </div>
+                        )}
 
-                          <div className="flex flex-wrap justify-center gap-2 pt-1">
+                        {activeInvoice.activeMethod === 'push' && (
+                          <div className="rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] p-6">
+                            <Smartphone className="mx-auto h-9 w-9 text-[#059669]" />
+                            <p className="mt-3 text-sm font-bold text-[#14211D]">
+                              Notificación Push enviada al {activeInvoice.phoneMasked}
+                            </p>
+                            <p className="mt-1 text-xs text-[#57534E]">
+                              Autoriza el cobro en tu celular para conciliar la factura al instante.
+                            </p>
+                          </div>
+                        )}
+
+                        {activeInvoice.paymentLinkUrl && (
+                          <div className="rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] p-6">
+                            <Link2 className="mx-auto h-9 w-9 text-[#059669]" />
+                            <p className="mt-3 text-sm font-bold text-[#14211D]">
+                              Link de Pago Multi-Abono listo
+                            </p>
+                            <a
+                              href={activeInvoice.paymentLinkUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#14211D] px-5 py-2.5 text-xs font-bold text-emerald-300 hover:bg-[#1F332D]"
+                            >
+                              Abrir checkout de pey
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#059669]">
+                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                          Esperando confirmación automática vía webhook de pey...
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-[#F2EFE9] pt-4">
+                          <button
+                            type="button"
+                            disabled={loadingCharge}
+                            onClick={() => handleSimulatePay(false)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E7E5E0] bg-[#FAF9F6] px-4 py-2 text-xs font-semibold text-[#14211D] hover:bg-[#F2EFE9]"
+                          >
+                            <Zap className="h-3.5 w-3.5 text-amber-500" />
+                            Simular pago rápido (100%)
+                          </button>
+                          {!demoMode && (
                             <button
                               type="button"
-                              onClick={() => handleSimulatePay(false)}
-                              className="cursor-pointer rounded-xl border border-emerald-600 bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+                              disabled={loadingCharge}
+                              onClick={() => handleSimulatePay(true)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E7E5E0] bg-[#FAF9F6] px-4 py-2 text-xs font-semibold text-[#57534E] hover:bg-[#F2EFE9]"
                             >
-                              Simular liquidación 100%
+                              Simular abono 50%
                             </button>
-                            {!demoMode && (
-                              <button
-                                type="button"
-                                onClick={() => handleSimulatePay(true)}
-                                className="cursor-pointer rounded-xl border border-amber-500 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
-                              >
-                                Simular abono 50%
-                              </button>
-                            )}
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      /* STATE 1: CLEAN PAYMENT METHOD PICKER */
+                      <div className="mt-6 space-y-5">
+                        <div>
+                          <label className="block text-xs font-bold text-[#14211D]">
+                            ¿Cómo quieres cobrar esta factura?
+                          </label>
+                          <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setChargeMethod('qr')}
+                              className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border p-3.5 text-xs font-bold transition ${
+                                chargeMethod === 'qr'
+                                  ? 'border-[#14211D] bg-[#14211D] text-white'
+                                  : 'border-[#E7E5E0] bg-[#FAF9F6] text-[#57534E] hover:text-[#14211D]'
+                              }`}
+                            >
+                              <QrCode className="h-5 w-5" />
+                              QR CoDi®
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setChargeMethod('push')}
+                              className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border p-3.5 text-xs font-bold transition ${
+                                chargeMethod === 'push'
+                                  ? 'border-[#14211D] bg-[#14211D] text-white'
+                                  : 'border-[#E7E5E0] bg-[#FAF9F6] text-[#57534E] hover:text-[#14211D]'
+                              }`}
+                            >
+                              <Smartphone className="h-5 w-5" />
+                              Push celular
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setChargeMethod('payment_link')}
+                              className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border p-3.5 text-xs font-bold transition ${
+                                chargeMethod === 'payment_link'
+                                  ? 'border-[#14211D] bg-[#14211D] text-white'
+                                  : 'border-[#E7E5E0] bg-[#FAF9F6] text-[#57534E] hover:text-[#14211D]'
+                              }`}
+                            >
+                              <Link2 className="h-5 w-5" />
+                              Link abonos
+                            </button>
                           </div>
                         </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
+
+                        {chargeMethod === 'push' && (
+                          <div>
+                            <label className="block text-xs font-semibold text-[#57534E]">
+                              Celular CoDi® del cliente (10 dígitos)
+                            </label>
+                            <input
+                              type="tel"
+                              maxLength={10}
+                              value={phoneNumber}
+                              onChange={(e) =>
+                                setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))
+                              }
+                              placeholder="5512345678"
+                              className="mt-1.5 w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-4 py-3 font-mono text-sm"
+                            />
+                          </div>
+                        )}
+
+                        {/* Optional Advanced CLABE Routing (collapsed by default!) */}
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => setShowAdvancedBank((v) => !v)}
+                            className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#57534E] hover:text-[#14211D]"
+                          >
+                            <ChevronDown
+                              className={`h-3.5 w-3.5 transition ${showAdvancedBank ? 'rotate-180' : ''}`}
+                            />
+                            Enrutar a una cuenta CLABE específica (opcional)
+                          </button>
+                          {showAdvancedBank && (
+                            <select
+                              value={selectedBankId}
+                              onChange={(e) => setSelectedBankId(e.target.value)}
+                              className="mt-2 w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+                            >
+                              {bankAccounts.map((b) => (
+                                <option key={b.id} value={b.id}>
+                                  {b.alias} ({b.clabeMasked}) · {b.codiStatus}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+
+                        {error && (
+                          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
+                            {error}
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={loadingCharge}
+                          onClick={handleGenerateCharge}
+                          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#14211D] px-5 py-4 text-sm font-bold text-emerald-300 shadow-xs transition hover:bg-[#1F332D] disabled:opacity-60"
+                        >
+                          <Zap className="h-4 w-4" />
+                          {loadingCharge
+                            ? 'Conectando con pey...'
+                            : demoMode
+                              ? 'Cobrar $0.01 MXN con CoDi® (Demo real)'
+                              : `Cobrar ${fmt(activeInvoice.remainingAmountMxn)} MXN con CoDi®`}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}
 
-        {/* TAB 2: AUTOMATIC RECONCILIATION VIA GET /transaction/api-key */}
+        {/* TAB 2: RECONCILIATION */}
         {tab === 'reconcile' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#E7E5E0] bg-white p-6 shadow-2xs">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Conciliación en vivo desde `GET /transaction/api-key`
+                <h2 className="text-lg font-bold text-[#14211D]">
+                  Conciliación directa con pey
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Consulta directamente los movimientos de tu llave en `api.pey.mx` y concilia
-                  automáticamente las facturas pendientes cuyo `payableId` o metadata coincida.
+                <p className="mt-0.5 text-xs text-[#57534E]">
+                  Consulta tus cobros reales vía <code className="font-mono">GET /transaction/api-key</code>{' '}
+                  y cruza cada factura automáticamente.
                 </p>
               </div>
               <button
                 type="button"
                 disabled={syncingApi}
                 onClick={handleSyncPeyLedger}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-950 px-4 py-2.5 text-xs font-bold text-emerald-300 hover:bg-indigo-900 disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#14211D] px-5 py-2.5 text-xs font-bold text-emerald-300 hover:bg-[#1F332D] disabled:opacity-60"
               >
                 <RefreshCw className={`h-4 w-4 ${syncingApi ? 'animate-spin' : ''}`} />
-                {syncingApi ? 'Consultando pey...' : 'Sincronizar con pey ahora'}
+                {syncingApi ? 'Sincronizando...' : 'Sincronizar con pey'}
               </button>
             </div>
 
@@ -730,33 +817,33 @@ export default function App() {
               </div>
             )}
 
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
+            <div className="overflow-hidden rounded-3xl border border-[#E7E5E0] bg-white shadow-2xs">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500">
+                <thead className="bg-[#FAF9F6] text-[#57534E]">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Transacción pey</th>
-                    <th className="px-4 py-3 font-semibold">Tipo</th>
-                    <th className="px-4 py-3 font-semibold">Método</th>
-                    <th className="px-4 py-3 font-semibold">Monto</th>
-                    <th className="px-4 py-3 font-semibold">Factura conciliada</th>
+                    <th className="px-5 py-3.5 font-semibold">Transacción pey</th>
+                    <th className="px-5 py-3.5 font-semibold">Tipo</th>
+                    <th className="px-5 py-3.5 font-semibold">Monto</th>
+                    <th className="px-5 py-3.5 font-semibold">Factura conciliada</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#F2EFE9]">
                   {ledger.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-mono font-semibold text-slate-900">{tx.id}</td>
-                      <td className="px-4 py-3 font-mono text-slate-600">{tx.payableType}</td>
-                      <td className="px-4 py-3 uppercase text-slate-700">{tx.paymentMethod}</td>
-                      <td className="px-4 py-3 font-mono font-bold text-emerald-700">
-                        {fmt(tx.amount)}
+                    <tr key={tx.id} className="hover:bg-[#FAF9F6]">
+                      <td className="px-5 py-3.5 font-mono font-semibold text-[#14211D]">
+                        {tx.id}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-5 py-3.5 font-mono text-[#57534E]">{tx.payableType}</td>
+                      <td className="px-5 py-3.5 font-mono font-bold text-[#059669]">
+                        {fmt(tx.amount)} MXN
+                      </td>
+                      <td className="px-5 py-3.5">
                         {tx.matchedInvoiceFolio ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono font-bold text-emerald-800">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 font-mono text-[11px] font-bold text-emerald-800">
                             {tx.matchedInvoiceFolio} ✓
                           </span>
                         ) : (
-                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-500">
+                          <span className="rounded-full bg-[#F2EFE9] px-3 py-1 text-[11px] text-[#57534E]">
                             Sin asignar
                           </span>
                         )}
@@ -769,19 +856,17 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 3: PROGRAMMATIC BANK ACCOUNTS (/bank-account) */}
+        {/* TAB 3: CLABE ACCOUNTS */}
         {tab === 'accounts' && (
           <div className="grid gap-6 lg:grid-cols-12">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-5">
+            <div className="rounded-3xl border border-[#E7E5E0] bg-white p-6 shadow-2xs lg:col-span-5">
               <div className="flex items-center gap-2">
-                <Landmark className="h-5 w-5 text-indigo-700" />
-                <h2 className="text-base font-bold text-slate-900">
-                  Registrar CLABE vía `POST /bank-account`
-                </h2>
+                <Landmark className="h-5 w-5 text-[#059669]" />
+                <h2 className="text-base font-bold text-[#14211D]">Agregar cuenta CLABE</h2>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
-                Da de alta cuentas CLABE receptoras programáticamente para enrutar cobros por
-                sucursal o socio.
+              <p className="mt-1 text-xs text-[#57534E]">
+                Registra cuentas receptoras por sucursal o socio con{' '}
+                <code className="font-mono">POST /bank-account</code>.
               </p>
 
               <div className="mt-4 space-y-3 text-xs">
@@ -790,46 +875,48 @@ export default function App() {
                   value={clabeAlias}
                   onChange={(e) => setClabeAlias(e.target.value)}
                   placeholder="Alias (ej. Sucursal Polanco)"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                  className="w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-3.5 py-2.5"
                 />
                 <input
                   type="text"
                   value={clabeName}
                   onChange={(e) => setClabeName(e.target.value)}
-                  placeholder="Razón social o nombre titular"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2"
+                  placeholder="Razón social o titular"
+                  className="w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-3.5 py-2.5"
                 />
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="font-semibold text-slate-700">CLABE 18 dígitos</label>
+                    <label className="font-semibold text-[#57534E]">CLABE (18 dígitos)</label>
                     <button
                       type="button"
                       onClick={() => setClabeNumber('012180015826225713')}
-                      className="cursor-pointer text-[11px] font-bold text-indigo-700 hover:underline"
+                      className="cursor-pointer text-[11px] font-bold text-[#059669] hover:underline"
                     >
-                      Usar CLABE de prueba oficial pey
+                      Autollenar CLABE de prueba
                     </button>
                   </div>
                   <input
                     type="text"
                     maxLength={18}
                     value={clabeNumber}
-                    onChange={(e) => setClabeNumber(e.target.value.replace(/\D/g, '').slice(0, 18))}
+                    onChange={(e) =>
+                      setClabeNumber(e.target.value.replace(/\D/g, '').slice(0, 18))
+                    }
                     placeholder="012180015826225713"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"
+                    className="mt-1 w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-3.5 py-2.5 font-mono"
                   />
                 </div>
                 <select
                   value={clabeEntity}
                   onChange={(e) => setClabeEntity(e.target.value as 'BUSINESS' | 'PERSON')}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                  className="w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-3.5 py-2.5"
                 >
                   <option value="BUSINESS">Persona Moral (BUSINESS)</option>
                   <option value="PERSON">Persona Física (PERSON)</option>
                 </select>
 
                 {error && (
-                  <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-red-700">
+                  <div className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-red-700">
                     {error}
                   </div>
                 )}
@@ -838,9 +925,9 @@ export default function App() {
                   type="button"
                   disabled={clabeLoading}
                   onClick={handleRegisterClabe}
-                  className="w-full cursor-pointer rounded-xl bg-indigo-950 py-2.5 font-bold text-emerald-300 hover:bg-indigo-900 disabled:opacity-60"
+                  className="w-full cursor-pointer rounded-2xl bg-[#14211D] py-3 font-bold text-emerald-300 hover:bg-[#1F332D] disabled:opacity-60"
                 >
-                  {clabeLoading ? 'Registrando en pey...' : 'Registrar cuenta CLABE'}
+                  {clabeLoading ? 'Registrando...' : 'Registrar CLABE en pey'}
                 </button>
               </div>
             </div>
@@ -849,11 +936,11 @@ export default function App() {
               {bankAccounts.map((acct) => (
                 <div
                   key={acct.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E7E5E0] bg-white p-5 shadow-2xs"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">{acct.alias}</span>
+                      <span className="text-sm font-bold text-[#14211D]">{acct.alias}</span>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                           acct.codiStatus === 'ACTIVE'
@@ -864,19 +951,18 @@ export default function App() {
                         CoDi {acct.codiStatus}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {acct.name} · CLABE <span className="font-mono">{acct.clabeMasked}</span> ·{' '}
-                      {acct.entity}
+                    <p className="mt-1 text-xs text-[#57534E]">
+                      {acct.name} · CLABE <span className="font-mono">{acct.clabeMasked}</span>
                     </p>
                   </div>
                   {acct.id !== 'default_primary' && (
                     <button
                       type="button"
                       onClick={() => handleRefreshClabe(acct.id)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E7E5E0] px-3.5 py-1.5 text-xs font-semibold text-[#14211D] hover:bg-[#FAF9F6]"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
-                      Actualizar estatus
+                      Actualizar
                     </button>
                   )}
                 </div>
@@ -891,10 +977,10 @@ export default function App() {
         />
       </main>
 
-      <footer className="mt-12 border-t border-slate-200 bg-white/80 py-6">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-slate-500">
+      <footer className="mt-14 border-t border-[#E7E5E0] bg-white/70 py-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-[#57534E]">
           <div className="space-y-1">
-            <p className="font-medium text-slate-800">
+            <p className="font-medium text-[#14211D]">
               Proyecto desarrollado para el <strong>Hackatón México 2026</strong> · Creado por{' '}
               <strong>Kelpie Alcalá</strong> con asistencia de <strong>Antigravity</strong>.
             </p>
@@ -904,7 +990,7 @@ export default function App() {
               son ficticios para demostración.
             </p>
           </div>
-          <div className="flex items-center gap-4 font-semibold text-slate-900">
+          <div className="flex items-center gap-4 font-semibold text-[#14211D]">
             <button
               type="button"
               onClick={() => setLegalModal('privacy')}
@@ -925,14 +1011,14 @@ export default function App() {
 
       {/* New Invoice Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14211D]/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-3xl border border-[#E7E5E0] bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">Nueva factura por cobrar</h3>
+              <h3 className="text-lg font-bold text-[#14211D]">Nueva factura</h3>
               <button
                 type="button"
                 onClick={() => setShowNewModal(false)}
-                className="cursor-pointer rounded-full border border-slate-200 p-1.5 text-slate-600"
+                className="cursor-pointer rounded-full border border-[#E7E5E0] p-1.5 text-[#57534E]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -942,34 +1028,34 @@ export default function App() {
                 type="text"
                 value={newClient}
                 onChange={(e) => setNewClient(e.target.value)}
-                placeholder="Nombre o razón social del cliente"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5"
+                placeholder="Cliente o razón social"
+                className="w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-4 py-2.5"
               />
               <input
                 type="text"
                 value={newRfc}
                 onChange={(e) => setNewRfc(e.target.value)}
                 placeholder="RFC (ej. XAXX010101000)"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono uppercase"
+                className="w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-4 py-2.5 font-mono uppercase"
               />
               <input
                 type="text"
                 value={newConcept}
                 onChange={(e) => setNewConcept(e.target.value)}
                 placeholder="Concepto o servicio"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5"
+                className="w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-4 py-2.5"
               />
               <input
                 type="number"
                 value={newAmount}
                 onChange={(e) => setNewAmount(e.target.value)}
                 placeholder="Monto total MXN"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono"
+                className="w-full rounded-2xl border border-[#E7E5E0] bg-[#FAF9F6] px-4 py-2.5 font-mono"
               />
               <button
                 type="button"
                 onClick={handleCreateInvoice}
-                className="w-full cursor-pointer rounded-xl bg-indigo-950 py-3 font-bold text-emerald-300 hover:bg-indigo-900"
+                className="w-full cursor-pointer rounded-2xl bg-[#14211D] py-3 font-bold text-emerald-300 hover:bg-[#1F332D]"
               >
                 Crear factura y cobrar
               </button>

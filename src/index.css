@@ -2,6 +2,8 @@
 
 @layer base {
   body {
+    background-color: #FAF9F6;
+    color: #14211D;
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 }
