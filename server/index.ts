@@ -17,6 +17,7 @@ import {
   listLedger,
   markWebhookProcessed,
   mergeExternalTransactions,
+  resetStore,
   updateBankAccountStatus,
 } from './store.js';
 
@@ -131,6 +132,18 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/dashboard', (_req, res) => {
   res.json({
+    peyMode: pey.isProduction ? 'production' : 'sandbox',
+    stats: getStats(),
+    invoices: listInvoices(),
+    bankAccounts: listBankAccounts(),
+    ledger: listLedger(),
+  });
+});
+
+app.post('/api/reset', (_req, res) => {
+  resetStore();
+  res.json({
+    ok: true,
     peyMode: pey.isProduction ? 'production' : 'sandbox',
     stats: getStats(),
     invoices: listInvoices(),

@@ -52,6 +52,7 @@ export default function App() {
   const [changingMethod, setChangingMethod] = useState(false);
 
   const [loadingCharge, setLoadingCharge] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [syncingApi, setSyncingApi] = useState(false);
   const [syncBanner, setSyncBanner] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -255,6 +256,30 @@ export default function App() {
     await loadDashboard();
   };
 
+  const handleResetDemo = async () => {
+    setResetting(true);
+    setError(null);
+    setSyncBanner(null);
+    try {
+      const res = await fetch('/api/reset', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        if (data.stats) setStats(data.stats);
+        if (Array.isArray(data.invoices)) setInvoices(data.invoices);
+        if (Array.isArray(data.bankAccounts)) setBankAccounts(data.bankAccounts);
+        if (Array.isArray(data.ledger)) setLedger(data.ledger);
+        setTab('invoices');
+        setSelectedId('inv_041');
+        setChangingMethod(false);
+        setShowAmountEditor(false);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setResetting(false);
+    }
+  };
+
   // Determine current 1-2-3 step for interactive guide
   const currentStep = !activeInvoice
     ? 1
@@ -332,6 +357,17 @@ export default function App() {
 
           {/* Right Controls */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleResetDemo}
+              disabled={resetting}
+              title="Reiniciar facturas y cobros demo"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E7E5E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#57534E] transition hover:border-[#14211D]/30 hover:text-[#14211D] disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${resetting ? 'animate-spin' : ''}`} />
+              Reiniciar
+            </button>
+
             <button
               type="button"
               onClick={() => setDemoMode((d) => !d)}

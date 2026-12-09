@@ -7,130 +7,148 @@ import type {
   PeyLedgerTx,
 } from '../shared/types.js';
 
-const now = Date.now();
+function createSeedInvoices(): Invoice[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'inv_041',
+      folio: 'FAC-2026-041',
+      clientName: 'Taquería El Farolito S.A.',
+      clientRfc: 'TEF190412AB3',
+      concept: 'Desarrollo Landing + Menú Digital CoDi®',
+      amountMxn: 4500,
+      paidAmountMxn: 0,
+      remainingAmountMxn: 4500,
+      status: 'pending',
+      dueDate: 'Hoy',
+      createdAt: now - 3 * 3600_000,
+      payments: [],
+    },
+    {
+      id: 'inv_042',
+      folio: 'FAC-2026-042',
+      clientName: 'Clínica Dental Roma Norte',
+      clientRfc: 'CDR210809K81',
+      concept: 'Iguala Mensual Sistema de Citas',
+      amountMxn: 3200,
+      paidAmountMxn: 1600,
+      remainingAmountMxn: 1600,
+      status: 'partial',
+      dueDate: 'Vence en 2 días',
+      activeMethod: 'payment_link',
+      peyMode: 'production',
+      paymentLinkId: 'pl_seed_042',
+      createdAt: now - 26 * 3600_000,
+      payments: [
+        {
+          id: 'pay_seed_42a',
+          amountMxn: 1600,
+          method: 'payment_link',
+          via: 'webhook',
+          referenceId: 'tx_seed_9901',
+          paidAt: now - 14 * 3600_000,
+        },
+      ],
+    },
+    {
+      id: 'inv_043',
+      folio: 'FAC-2026-043',
+      clientName: 'Estudio Creativo Nopal',
+      clientRfc: 'ECN180205P19',
+      concept: 'Sesión Fotográfica Catálogo 2026',
+      amountMxn: 2800,
+      paidAmountMxn: 2800,
+      remainingAmountMxn: 0,
+      status: 'paid',
+      dueDate: 'Liquidada',
+      activeMethod: 'qr',
+      peyMode: 'production',
+      peyReferenceId: 'qr_seed_043',
+      paidVia: 'webhook',
+      createdAt: now - 48 * 3600_000,
+      paidAt: now - 38 * 3600_000,
+      payments: [
+        {
+          id: 'pay_seed_43a',
+          amountMxn: 2800,
+          method: 'qr',
+          via: 'webhook',
+          referenceId: 'qr_seed_043',
+          paidAt: now - 38 * 3600_000,
+        },
+      ],
+    },
+    {
+      id: 'inv_044',
+      folio: 'FAC-2026-044',
+      clientName: 'Panadería Trigo Vivo',
+      clientRfc: 'PTV220118M44',
+      concept: 'Auditoría Contable e Inventarios',
+      amountMxn: 1950,
+      paidAmountMxn: 0,
+      remainingAmountMxn: 1950,
+      status: 'pending',
+      dueDate: 'Vence en 5 días',
+      createdAt: now - 2 * 3600_000,
+      payments: [],
+    },
+  ];
+}
 
-const invoices: Invoice[] = [
-  {
-    id: 'inv_041',
-    folio: 'FAC-2026-041',
-    clientName: 'Taquería El Farolito S.A.',
-    clientRfc: 'TEF190412AB3',
-    concept: 'Desarrollo Landing + Menú Digital CoDi®',
-    amountMxn: 4500,
-    paidAmountMxn: 0,
-    remainingAmountMxn: 4500,
-    status: 'pending',
-    dueDate: 'Hoy',
-    createdAt: now - 3 * 3600_000,
-    payments: [],
-  },
-  {
-    id: 'inv_042',
-    folio: 'FAC-2026-042',
-    clientName: 'Clínica Dental Roma Norte',
-    clientRfc: 'CDR210809K81',
-    concept: 'Iguala Mensual Sistema de Citas',
-    amountMxn: 3200,
-    paidAmountMxn: 1600,
-    remainingAmountMxn: 1600,
-    status: 'partial',
-    dueDate: 'Vence en 2 días',
-    activeMethod: 'payment_link',
-    peyMode: 'production',
-    paymentLinkId: 'pl_seed_042',
-    createdAt: now - 26 * 3600_000,
-    payments: [
-      {
-        id: 'pay_seed_42a',
-        amountMxn: 1600,
-        method: 'payment_link',
-        via: 'webhook',
-        referenceId: 'tx_seed_9901',
-        paidAt: now - 14 * 3600_000,
-      },
-    ],
-  },
-  {
-    id: 'inv_043',
-    folio: 'FAC-2026-043',
-    clientName: 'Estudio Creativo Nopal',
-    clientRfc: 'ECN180205P19',
-    concept: 'Sesión Fotográfica Catálogo 2026',
-    amountMxn: 2800,
-    paidAmountMxn: 2800,
-    remainingAmountMxn: 0,
-    status: 'paid',
-    dueDate: 'Liquidada',
-    activeMethod: 'qr',
-    peyMode: 'production',
-    peyReferenceId: 'qr_seed_043',
-    paidVia: 'webhook',
-    createdAt: now - 48 * 3600_000,
-    paidAt: now - 38 * 3600_000,
-    payments: [
-      {
-        id: 'pay_seed_43a',
-        amountMxn: 2800,
-        method: 'qr',
-        via: 'webhook',
-        referenceId: 'qr_seed_043',
-        paidAt: now - 38 * 3600_000,
-      },
-    ],
-  },
-  {
-    id: 'inv_044',
-    folio: 'FAC-2026-044',
-    clientName: 'Panadería Trigo Vivo',
-    clientRfc: 'PTV220118M44',
-    concept: 'Auditoría Contable e Inventarios',
-    amountMxn: 1950,
-    paidAmountMxn: 0,
-    remainingAmountMxn: 1950,
-    status: 'pending',
-    dueDate: 'Vence en 5 días',
-    createdAt: now - 2 * 3600_000,
-    payments: [],
-  },
-];
+function createSeedBankAccounts(): BankAccountRecord[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'default_primary',
+      alias: 'Cuenta Principal Despacho (Preconfigurada pey)',
+      name: 'Kelpie Alcalá · Facturación',
+      clabeMasked: '••••••••••••••5713',
+      entity: 'PERSON',
+      codiStatus: 'ACTIVE',
+      mode: 'production',
+      createdAt: now - 72 * 3600_000,
+    },
+  ];
+}
 
-const bankAccounts: BankAccountRecord[] = [
-  {
-    id: 'default_primary',
-    alias: 'Cuenta Principal Despacho (Preconfigurada pey)',
-    name: 'Kelpie Alcalá · Facturación',
-    clabeMasked: '••••••••••••••5713',
-    entity: 'PERSON',
-    codiStatus: 'ACTIVE',
-    mode: 'production',
-    createdAt: now - 72 * 3600_000,
-  },
-];
+function createSeedLedger(): PeyLedgerTx[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'tx_seed_9901',
+      amount: 1600,
+      status: 'PAID',
+      paymentMethod: 'CODI',
+      payableType: 'PAYMENT_LINK',
+      payableId: 'pl_seed_042',
+      createdAt: now - 14 * 3600_000,
+      matchedInvoiceFolio: 'FAC-2026-042',
+    },
+    {
+      id: 'tx_seed_9902',
+      amount: 2800,
+      status: 'PAID',
+      paymentMethod: 'CODI',
+      payableType: 'API_CODI_QR',
+      payableId: 'qr_seed_043',
+      createdAt: now - 38 * 3600_000,
+      matchedInvoiceFolio: 'FAC-2026-043',
+    },
+  ];
+}
 
-const ledger: PeyLedgerTx[] = [
-  {
-    id: 'tx_seed_9901',
-    amount: 1600,
-    status: 'PAID',
-    paymentMethod: 'CODI',
-    payableType: 'PAYMENT_LINK',
-    payableId: 'pl_seed_042',
-    createdAt: now - 14 * 3600_000,
-    matchedInvoiceFolio: 'FAC-2026-042',
-  },
-  {
-    id: 'tx_seed_9902',
-    amount: 2800,
-    status: 'PAID',
-    paymentMethod: 'CODI',
-    payableType: 'API_CODI_QR',
-    payableId: 'qr_seed_043',
-    createdAt: now - 38 * 3600_000,
-    matchedInvoiceFolio: 'FAC-2026-043',
-  },
-];
+const invoices: Invoice[] = createSeedInvoices();
+const bankAccounts: BankAccountRecord[] = createSeedBankAccounts();
+const ledger: PeyLedgerTx[] = createSeedLedger();
 
 const processedWebhooks = new Set<string>();
+
+export function resetStore(): void {
+  invoices.splice(0, invoices.length, ...createSeedInvoices());
+  bankAccounts.splice(0, bankAccounts.length, ...createSeedBankAccounts());
+  ledger.splice(0, ledger.length, ...createSeedLedger());
+  processedWebhooks.clear();
+}
 
 export function listInvoices(): Invoice[] {
   return [...invoices].sort((a, b) => b.createdAt - a.createdAt);
