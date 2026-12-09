@@ -106,7 +106,11 @@ export default function App() {
         });
         if (!res.ok) return;
         const data = await res.json();
-        if (data.updated) {
+        if (
+          data.updated ||
+          data.invoice?.status !== activeInvoice.status ||
+          data.invoice?.paidAmountMxn !== activeInvoice.paidAmountMxn
+        ) {
           await loadDashboard();
         }
       } catch {
