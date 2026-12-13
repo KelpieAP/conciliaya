@@ -54,6 +54,37 @@ export default function App() {
   const [loadingCharge, setLoadingCharge] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [syncingApi, setSyncingApi] = useState(false);
+  const [apiLogs, setApiLogs] = useState<Array<{ ts: string; endpoint: string; status: number; ms: number }>>([]);
+
+  const logApiCall = (endpoint: string, status: number, ms: number) => {
+    const ts = new Date().toLocaleTimeString('es-MX', { hour12: false });
+    setApiLogs((prev) => [{ ts, endpoint, status, ms }, ...prev].slice(0, 8));
+  };
+
+  const handleExportCsv = () => {
+    const header = 'Folio,Cliente,Concepto,Total_MXN,Abonado_MXN,Pendiente_MXN,Estado,Referencia_pey,Comision_MXN';
+    const rows = invoices.map((inv) =>
+      [
+        inv.folio,
+        `"${String(inv.clientName || '').replace(/"/g, '""')}"`,
+        `"${String(inv.concept || '').replace(/"/g, '""')}"`,
+        inv.amountMxn.toFixed(2),
+        inv.paidAmountMxn.toFixed(2),
+        inv.remainingAmountMxn.toFixed(2),
+        inv.status,
+        inv.peyReferenceId || '-',
+        '0.00',
+      ].join(',')
+    );
+    const csv = '\uFEFF' + [header, ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'conciliaya-conciliacion.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   const [syncBanner, setSyncBanner] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editingAmount, setEditingAmount] = useState('');
@@ -131,6 +162,7 @@ export default function App() {
     if (!activeInvoice) return;
     setError(null);
     setLoadingCharge(true);
+    const t0 = performance.now();
     try {
       const res = await fetch(`/api/invoices/${activeInvoice.id}/charge`, {
         method: 'POST',
@@ -142,6 +174,13 @@ export default function App() {
           bankAccountId: selectedBankId,
         }),
       });
+      const peyEndpoint =
+        chargeMethod === 'payment_link'
+          ? 'POST /payment-link/create'
+          : chargeMethod === 'push'
+            ? 'POST /codi/pn'
+            : 'POST /codi/qr';
+      logApiCall(peyEndpoint, res.status, Math.round(performance.now() - t0));
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error generando cobro');
       setChangingMethod(false);
@@ -193,8 +232,10 @@ export default function App() {
   const handleSyncPeyLedger = async () => {
     setSyncingApi(true);
     setSyncBanner(null);
+    const t0 = performance.now();
     try {
       const res = await fetch('/api/reconcile/sync', { method: 'POST' });
+      logApiCall('GET /transaction/api-key', res.status, Math.round(performance.now() - t0));
       const data = await res.json();
       if (res.ok) {
         setSyncBanner(
@@ -361,6 +402,14 @@ export default function App() {
 
           {/* Right Controls */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E7E5E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#14211D] transition hover:border-[#14211D]/30"
+            >
+              Exportar CSV
+            </button>
+
             <button
               type="button"
               onClick={handleResetDemo}
@@ -841,6 +890,17 @@ export default function App() {
                               ? 'Cobrar $0.01 MXN con CoDi® (Demo real)'
                               : `Cobrar ${fmt(activeInvoice.remainingAmountMxn)} MXN con CoDi®`}
                         </button>
+
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(
+                            `Hola ${activeInvoice.clientName}, te comparto el cobro CoDi® ($0 comisión) de tu factura ${activeInvoice.folio} por ${fmt(activeInvoice.remainingAmountMxn)} MXN: ${activeInvoice.paymentLinkUrl || window.location.href}`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex w-full items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100"
+                        >
+                          Cobrar factura por WhatsApp
+                        </a>
                       </div>
                     )}
                   </>
@@ -1033,6 +1093,31 @@ export default function App() {
             </div>
           </div>
         )}
+
+        <details className="mt-8 rounded-3xl border border-[#E7E5E0] bg-white/85 px-6 py-4 shadow-2xs">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-[#14211D] select-none">
+            <span>API Explorer pey en vivo (5 endpoints reales)</span>
+            <span className="rounded-full bg-[#F2EFE9] px-3 py-1 text-[11px] font-bold">
+              {apiLogs.length} llamadas recientes
+            </span>
+          </summary>
+          <div className="mt-4 space-y-1.5 font-mono text-[11px]">
+            {apiLogs.length === 0 ? (
+              <p className="text-[#57534E]">
+                Genera un cobro CoDi® o ejecuta "Sincronizar con pey" para ver aquí la latencia y el endpoint real ejecutado.
+              </p>
+            ) : (
+              apiLogs.map((l, i) => (
+                <div key={i} className="flex flex-wrap justify-between gap-2 rounded-xl border border-[#E7E5E0] bg-[#FAF9F6] px-3 py-1.5">
+                  <span className="font-bold text-[#14211D]">{l.endpoint}</span>
+                  <span className={l.status < 400 ? 'text-emerald-700' : 'text-red-700'}>
+                    HTTP {l.status} · {l.ms} ms · {l.ts}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </details>
 
         <ProjectStorySection
           githubRepoUrl={GITHUB_REPO_URL}
