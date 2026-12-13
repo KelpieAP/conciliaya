@@ -2,6 +2,9 @@
 
 Portal de **facturación y conciliación automática** con **CoDi® QR**, **CoDi® Push**, **Links de Pago multi-abono**, **consulta de transacciones** y **registro programático de cuentas CLABE** vía **pey** a **$0.00 de comisión**.
 
+- **Demo en vivo:** https://conciliaya.onrender.com
+- **Video Demo (YouTube):** https://youtu.be/1ot1HKwLwSQ
+
 > **Por qué nace:** Freelancers, despachos y PyMEs pierden horas conciliando transferencias a mano con capturas de pantalla o pierden hasta 3.6% en comisiones de tarjeta. ConciliaYa vincula cada factura con cobros reales en `api.pey.mx` y la marca liquidada o parcialmente abonada al instante.
 
 ## Flujo de arquitectura
