@@ -7,7 +7,14 @@ interface ProjectStorySectionProps {
 
 export function ProjectStorySection({ githubRepoUrl, onOpenCodeModal }: ProjectStorySectionProps) {
   return (
-    <section className="mx-auto mt-14 max-w-5xl space-y-6">
+    <section className="mx-auto mt-14 max-w-5xl">
+      <details className="group rounded-3xl border border-[#E7E5E0] bg-white/85 px-6 py-4 shadow-2xs">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-[#57534E] select-none">
+          <span>Historia, arquitectura y próximos pasos de ConciliaYa</span>
+          <span className="rounded-full bg-[#F2EFE9] px-3 py-1 text-[11px] font-bold text-[#14211D] group-open:hidden">Ver detalles</span>
+          <span className="hidden rounded-full bg-[#F2EFE9] px-3 py-1 text-[11px] font-bold text-[#14211D] group-open:inline">Ocultar</span>
+        </summary>
+        <div className="mt-6 space-y-6">
       <div className="rounded-3xl border border-[#E7E5E0] bg-white p-7 shadow-2xs">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#14211D] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
           ¿Por qué nace ConciliaYa?
@@ -126,6 +133,8 @@ export function ProjectStorySection({ githubRepoUrl, onOpenCodeModal }: ProjectS
           </div>
         </div>
       </div>
+        </div>
+      </details>
     </section>
   );
 }

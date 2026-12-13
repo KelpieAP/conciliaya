@@ -386,6 +386,16 @@ export default function App() {
             </button>
 
             <a
+              href="https://youtu.be/1ot1HKwLwSQ"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#14211D] transition hover:border-[#14211D]/30"
+            >
+              <span>▶</span>
+              Video Demo
+            </a>
+
+            <a
               href={GITHUB_REPO_URL}
               target="_blank"
               rel="noreferrer"
@@ -438,6 +448,19 @@ export default function App() {
             </div>
           )}
         </section>
+
+        {/* 5 real pey endpoints + quick guide strip */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E7E5E0] bg-white px-4 py-2.5 text-[11px] font-medium text-[#57534E] shadow-2xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-[#14211D]">5 APIs reales de pey:</span>
+            <code className="rounded bg-[#F2EFE9] px-1.5 py-0.5 text-[#14211D]">POST /codi/qr</code>
+            <code className="rounded bg-[#F2EFE9] px-1.5 py-0.5 text-[#14211D]">POST /codi/pn</code>
+            <code className="rounded bg-[#F2EFE9] px-1.5 py-0.5 text-[#14211D]">POST /payment-link/create</code>
+            <code className="rounded bg-[#F2EFE9] px-1.5 py-0.5 text-[#14211D]">GET /transaction/api-key</code>
+            <code className="rounded bg-[#F2EFE9] px-1.5 py-0.5 text-[#14211D]">POST /bank-account</code>
+          </div>
+          <span className="font-semibold text-emerald-800">Webhook firmado + conciliación automática</span>
+        </div>
 
         {/* TAB 1: FACTURAS (GUIDED 3-STEP FLOW) */}
         {tab === 'invoices' && (
