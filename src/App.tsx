@@ -1022,7 +1022,7 @@ export default function App() {
           <div className="space-y-1">
             <p className="font-medium text-[#14211D]">
               Proyecto desarrollado para el <strong>Hackatón México 2026</strong> · Creado por{' '}
-              <strong>Kelpie Alcalá</strong> con asistencia de <strong>Antigravity</strong>.
+              <strong>Kelpie Alcalá</strong>.
             </p>
             <p className="text-[11px]">
               <strong>ConciliaYa</strong> integra pagos CoDi® y links de pago mediante el API de pey.
