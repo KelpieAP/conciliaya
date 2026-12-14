@@ -25,7 +25,6 @@ import type {
 } from '../shared/types';
 import { LegalModal } from './components/LegalModals';
 import { ProjectStorySection } from './components/ProjectStorySection';
-import { LiveEngineShowcase } from './components/LiveEngineShowcase';
 import { CompactMenu } from './components/CompactMenu';
 import { RevealSection } from './components/RevealSection';
 import { ReceiptModal } from './components/ReceiptModal';
@@ -409,21 +408,26 @@ export default function App() {
         </div>
       </header>
 
+      <main>
       {/* TAB 1: INVOICES — SWISS WORKSPACE SPLIT */}
       {tab === 'invoices' && (
-        <section className="mx-auto grid max-w-7xl border-b border-[#E2E8F0] lg:grid-cols-[290px_1fr]">
+        <section className="mx-auto grid max-w-7xl border-b border-[#E2E8F0] md:grid-cols-[290px_1fr]">
           {/* Left Invoice Rail */}
-          <aside className="border-b border-[#E2E8F0] bg-[#F8FAFC] p-5 lg:border-r lg:border-b-0">
-            <div className="mb-3 flex items-center justify-between">
+          <aside className="border-b border-[#E2E8F0] bg-[#F8FAFC] p-5 md:border-r md:border-b-0">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-1">
               <span className="font-mono text-[11px] font-semibold text-slate-500 uppercase">
                 Cuentas por cobrar ({invoices.length})
               </span>
-              {stats && (
-                <span className="font-mono text-[11px] font-bold text-[#059669]">
-                  {fmt(stats.totalCollectedMxn)}
-                </span>
-              )}
+              <span className="font-mono text-[11px] font-bold text-amber-700">
+                Pendiente: {fmt(invoices.reduce((acc, inv) => acc + inv.remainingAmountMxn, 0))}
+              </span>
             </div>
+            {stats && (
+              <div className="mb-3 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 font-mono text-[11px]">
+                <span className="text-slate-600">Cobrado</span>
+                <strong className="text-[#059669]">{fmt(stats.totalCollectedMxn)}</strong>
+              </div>
+            )}
 
             <div className="space-y-2.5">
               {invoices.map((inv) => {
@@ -498,7 +502,8 @@ export default function App() {
                     </div>
                     <h2 className="mt-1 text-xl font-bold">{activeInvoice.clientName}</h2>
                     <div className="mt-0.5 font-mono text-xs text-slate-500">
-                      RFC: {activeInvoice.clientRfc} · Vence: {activeInvoice.dueDate}
+                      RFC: {activeInvoice.clientRfc} ·{' '}
+                      {activeInvoice.status === 'paid' ? 'Estado: Liquidada' : `Vence: ${activeInvoice.dueDate}`}
                     </div>
                   </div>
                   <div className="text-right">
@@ -576,8 +581,12 @@ export default function App() {
                     <CheckCircle2 className="mx-auto h-9 w-9 text-[#059669]" />
                     <h3 className="mt-2 text-base font-bold">¡Factura conciliada automáticamente!</h3>
                     <p className="mt-1 text-xs text-slate-600">
-                      Recibido vía <strong>pey</strong> ({activeInvoice.paidVia || 'webhook'}) · Comisión:{' '}
-                      <strong className="text-[#059669]">$0.00 MXN</strong>
+                      {activeInvoice.paidVia === 'simulation'
+                        ? 'Demo rápida verificada vía pey'
+                        : activeInvoice.paidVia === 'polling'
+                          ? 'Verificado en Banxico CoDi® vía pey'
+                          : 'Recibido vía Webhook pey'}{' '}
+                      · Comisión: <strong className="text-[#059669]">$0.00 MXN</strong>
                     </p>
                     <div className="mt-4 flex flex-wrap justify-center gap-2">
                       <button
@@ -606,8 +615,10 @@ export default function App() {
                       >
                         <ArrowLeft className="h-3.5 w-3.5" /> Cambiar método
                       </button>
-                      <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono font-bold text-[#059669]">
-                        {activeInvoice.isDemo ? 'Cobro Demo: $0.01 MXN' : `Total: ${fmt(activeInvoice.remainingAmountMxn)}`}
+                      <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#059669]">
+                        {activeInvoice.isDemo
+                          ? `Total: ${fmt(activeInvoice.remainingAmountMxn)} · Demo $0.01`
+                          : `Total: ${fmt(activeInvoice.remainingAmountMxn)}`}
                       </span>
                     </div>
 
@@ -810,7 +821,14 @@ export default function App() {
                       <tr key={tx.id}>
                         <td className="px-5 py-3.5 font-mono font-semibold">{tx.id}</td>
                         <td className="px-5 py-3.5 font-mono text-slate-500">{tx.payableType}</td>
-                        <td className="px-5 py-3.5 font-mono font-bold text-[#059669]">{fmt(tx.amount)} MXN</td>
+                        <td className="px-5 py-3.5 font-mono font-bold text-[#059669]">
+                          <span>{fmt(tx.amount)} MXN</span>
+                          {tx.amount === 0.01 && (
+                            <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                              Demo $0.01
+                            </span>
+                          )}
+                        </td>
                         <td className="px-5 py-3.5">
                           {tx.matchedInvoiceFolio ? (
                             <span className="rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#059669]">
@@ -834,20 +852,32 @@ export default function App() {
                   <h2 className="text-base font-bold">Agregar cuenta CLABE</h2>
                 </div>
                 <div className="mt-4 space-y-3 text-xs">
-                  <input
-                    type="text"
-                    value={clabeAlias}
-                    onChange={(e) => setClabeAlias(e.target.value)}
-                    placeholder="Alias"
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5"
-                  />
-                  <input
-                    type="text"
-                    value={clabeName}
-                    onChange={(e) => setClabeName(e.target.value)}
-                    placeholder="Razón social"
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5"
-                  />
+                  <div>
+                    <label htmlFor="clabe-alias" className="mb-1 block font-semibold text-slate-600">
+                      Alias de sucursal
+                    </label>
+                    <input
+                      id="clabe-alias"
+                      type="text"
+                      value={clabeAlias}
+                      onChange={(e) => setClabeAlias(e.target.value)}
+                      placeholder="Alias"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="clabe-name" className="mb-1 block font-semibold text-slate-600">
+                      Razón social
+                    </label>
+                    <input
+                      id="clabe-name"
+                      type="text"
+                      value={clabeName}
+                      onChange={(e) => setClabeName(e.target.value)}
+                      placeholder="Razón social"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5"
+                    />
+                  </div>
                   <div>
                     <div className="flex justify-between">
                       <label className="font-semibold text-slate-600">CLABE (18 dígitos)</label>
@@ -893,7 +923,7 @@ export default function App() {
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold">{acct.alias}</span>
                         <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#059669]">
-                          CoDi {acct.codiStatus}
+                          {acct.codiStatus === 'ACTIVE' ? 'CoDi® activo' : `CoDi® ${acct.codiStatus}`}
                         </span>
                       </div>
                       <p className="mt-1 font-mono text-xs text-slate-500">
@@ -931,7 +961,7 @@ export default function App() {
                 </h2>
               </div>
               <span className="font-mono text-xs text-slate-500">
-                {apiLogs.length} llamadas recientes · HMAC-SHA256
+                {apiLogs.length} {apiLogs.length === 1 ? 'llamada reciente' : 'llamadas recientes'} · HMAC-SHA256
               </span>
             </div>
 
@@ -966,16 +996,14 @@ export default function App() {
         </div>
       </section>
 
-      <main className="mx-auto max-w-7xl px-5 pb-12 sm:px-10">
-        <RevealSection delayMs={60}>
-          <LiveEngineShowcase />
-        </RevealSection>
+      <section className="mx-auto max-w-7xl px-5 pb-12 sm:px-10">
         <RevealSection delayMs={120}>
           <ProjectStorySection
             githubRepoUrl={GITHUB_REPO_URL}
             onOpenCodeModal={() => setLegalModal('code')}
           />
         </RevealSection>
+      </section>
       </main>
 
       <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-7">
@@ -1031,7 +1059,8 @@ export default function App() {
       {showInvoicePrintModal && activeInvoice && (
         <ReceiptModal
           onClose={() => setShowInvoicePrintModal(false)}
-          accentColor="#059669"
+          accentColor={activeInvoice.status === 'paid' ? '#059669' : '#B45309'}
+          badgeTone={activeInvoice.status === 'paid' ? 'emerald' : 'amber'}
           badgeText={
             activeInvoice.status === 'paid'
               ? 'VERIFICADO SPEI · CODI® CONCILIADO'
@@ -1040,7 +1069,9 @@ export default function App() {
                 : 'FACTURA PENDIENTE DE COBRO'
           }
           title={activeInvoice.clientName}
-          subtitle={`RFC ${activeInvoice.clientRfc} · Vence ${activeInvoice.dueDate}`}
+          subtitle={`RFC ${activeInvoice.clientRfc} · ${
+            activeInvoice.status === 'paid' ? 'Liquidada' : `Vence ${activeInvoice.dueDate}`
+          }`}
           folio={`${activeInvoice.folio}${activeInvoice.peyReferenceId ? ` · Ref ${activeInvoice.peyReferenceId}` : ''}`}
           rows={[
             { label: 'Total facturado', value: `${fmt(activeInvoice.amountMxn)} MXN`, bold: true },
@@ -1055,8 +1086,17 @@ export default function App() {
               ? `${fmt(activeInvoice.amountMxn)} MXN`
               : `${fmt(activeInvoice.remainingAmountMxn)} MXN`
           }
-          qrDataUrl={activeInvoice.qrDataUrl}
-          qrCaption={activeInvoice.qrDataUrl ? 'Escanea para liquidar con CoDi®' : undefined}
+          demoNote={
+            activeInvoice.status === 'paid' && isDemoPesoMode
+              ? 'Modo Demo Jurado: cobro real verificado vía Banxico CoDi® por $0.01 MXN'
+              : undefined
+          }
+          qrDataUrl={activeInvoice.status === 'paid' ? undefined : activeInvoice.qrDataUrl}
+          qrCaption={
+            activeInvoice.status !== 'paid' && activeInvoice.qrDataUrl
+              ? 'Escanea para liquidar con CoDi®'
+              : undefined
+          }
         />
       )}
     </div>
