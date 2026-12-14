@@ -9,6 +9,7 @@ import {
   Link2,
   Pencil,
   Plus,
+  Printer,
   QrCode,
   RefreshCw,
   Smartphone,
@@ -27,6 +28,7 @@ import { ProjectStorySection } from './components/ProjectStorySection';
 import { LiveEngineShowcase } from './components/LiveEngineShowcase';
 import { CompactMenu } from './components/CompactMenu';
 import { RevealSection } from './components/RevealSection';
+import { ReceiptModal } from './components/ReceiptModal';
 
 const GITHUB_REPO_URL = 'https://github.com/KelpieAP/conciliaya';
 
@@ -103,6 +105,7 @@ export default function App() {
   const [clabeLoading, setClabeLoading] = useState(false);
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'howto' | 'code' | null>(null);
+  const [showInvoicePrintModal, setShowInvoicePrintModal] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -514,6 +517,13 @@ export default function App() {
                         <Pencil className="h-3 w-3" /> Editar monto
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setShowInvoicePrintModal(true)}
+                      className="mt-1 ml-3 inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#059669] hover:underline"
+                    >
+                      <Printer className="h-3 w-3" /> Ver / Imprimir factura
+                    </button>
                   </div>
                 </div>
 
@@ -569,13 +579,22 @@ export default function App() {
                       Recibido vía <strong>pey</strong> ({activeInvoice.paidVia || 'webhook'}) · Comisión:{' '}
                       <strong className="text-[#059669]">$0.00 MXN</strong>
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setTab('reconcile')}
-                      className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0B1220] px-4 py-2 text-xs font-bold text-white"
-                    >
-                      Ver en Conciliación <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowInvoicePrintModal(true)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-emerald-300 bg-white px-4 py-2 text-xs font-bold text-[#059669]"
+                      >
+                        <Printer className="h-3.5 w-3.5" /> Ver / Imprimir factura
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTab('reconcile')}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0B1220] px-4 py-2 text-xs font-bold text-white"
+                      >
+                        Ver en Conciliación <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ) : isWaitingForPayment ? (
                   <div className="space-y-4 text-center">
@@ -1007,6 +1026,38 @@ export default function App() {
 
       {legalModal && (
         <LegalModal mode={legalModal} githubRepoUrl={GITHUB_REPO_URL} onClose={() => setLegalModal(null)} />
+      )}
+
+      {showInvoicePrintModal && activeInvoice && (
+        <ReceiptModal
+          onClose={() => setShowInvoicePrintModal(false)}
+          accentColor="#059669"
+          badgeText={
+            activeInvoice.status === 'paid'
+              ? 'VERIFICADO SPEI · CODI® CONCILIADO'
+              : activeInvoice.status === 'partial'
+                ? `ABONO PARCIAL (${paidPct}%) · CODI®`
+                : 'FACTURA PENDIENTE DE COBRO'
+          }
+          title={activeInvoice.clientName}
+          subtitle={`RFC ${activeInvoice.clientRfc} · Vence ${activeInvoice.dueDate}`}
+          folio={`${activeInvoice.folio}${activeInvoice.peyReferenceId ? ` · Ref ${activeInvoice.peyReferenceId}` : ''}`}
+          rows={[
+            { label: 'Total facturado', value: `${fmt(activeInvoice.amountMxn)} MXN`, bold: true },
+            { label: 'Abonado vía CoDi®', value: `${fmt(activeInvoice.paidAmountMxn)} MXN` },
+            { label: 'Saldo pendiente', value: `${fmt(activeInvoice.remainingAmountMxn)} MXN` },
+            { label: 'Comisión bancaria', value: '$0.00 MXN' },
+          ]}
+          items={[{ label: activeInvoice.concept, amount: `${fmt(activeInvoice.amountMxn)} MXN` }]}
+          totalLabel={activeInvoice.status === 'paid' ? 'Total liquidado con CoDi®' : 'Saldo pendiente'}
+          totalValue={
+            activeInvoice.status === 'paid'
+              ? `${fmt(activeInvoice.amountMxn)} MXN`
+              : `${fmt(activeInvoice.remainingAmountMxn)} MXN`
+          }
+          qrDataUrl={activeInvoice.qrDataUrl}
+          qrCaption={activeInvoice.qrDataUrl ? 'Escanea para liquidar con CoDi®' : undefined}
+        />
       )}
     </div>
   );
