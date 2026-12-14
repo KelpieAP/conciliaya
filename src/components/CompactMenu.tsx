@@ -1,0 +1,188 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Code2, Download, HelpCircle, Menu, Play, RefreshCw, ShieldCheck } from 'lucide-react';
+
+interface CompactMenuProps {
+  isDemoPesoMode: boolean;
+  onToggleDemoPeso: () => void;
+  peyMode?: string;
+  videoUrl: string;
+  githubRepoUrl?: string;
+  onExportCsv?: () => void;
+  onResetDemo?: () => void;
+  resetting?: boolean;
+  onOpenHowTo: () => void;
+  onOpenCode: () => void;
+  onOpenPrivacy: () => void;
+}
+
+export function CompactMenu({
+  isDemoPesoMode,
+  onToggleDemoPeso,
+  peyMode,
+  videoUrl,
+  githubRepoUrl,
+  onExportCsv,
+  onResetDemo,
+  resetting,
+  onOpenHowTo,
+  onOpenCode,
+  onOpenPrivacy,
+}: CompactMenuProps) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onClick);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousedown', onClick);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0B1220] transition hover:bg-[#F8FAFC]"
+      >
+        <Menu className="h-3.5 w-3.5" />
+        <span>Menú</span>
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-xl border border-[#E2E8F0] bg-white p-2 text-[#0B1220] shadow-xl">
+          <button
+            type="button"
+            onClick={onToggleDemoPeso}
+            className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-[#F8FAFC]"
+          >
+            <span>Modo Demo $0.01 MXN</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                isDemoPesoMode ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {isDemoPesoMode ? 'Activo' : 'Real'}
+            </span>
+          </button>
+
+          {peyMode && (
+            <div className="flex items-center justify-between rounded-lg px-3 py-1.5 text-[11px] text-slate-500">
+              <span>Entorno pey</span>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B1220]">
+                <span className={`h-1.5 w-1.5 rounded-full ${peyMode === 'production' ? 'bg-emerald-600' : 'bg-amber-500'}`} />
+                {peyMode === 'production' ? 'Producción' : 'Prueba local'}
+              </span>
+            </div>
+          )}
+
+          {(onExportCsv || onResetDemo) && <div className="my-1.5 border-t border-[#E2E8F0]" />}
+
+          {onExportCsv && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onExportCsv();
+              }}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[#F8FAFC]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Exportar conciliación CSV</span>
+            </button>
+          )}
+
+          {onResetDemo && (
+            <button
+              type="button"
+              disabled={resetting}
+              onClick={() => {
+                setOpen(false);
+                onResetDemo();
+              }}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[#F8FAFC] disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 text-slate-500 ${resetting ? 'animate-spin' : ''}`} />
+              <span>Reiniciar facturas demo</span>
+            </button>
+          )}
+
+          <div className="my-1.5 border-t border-[#E2E8F0]" />
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onOpenHowTo();
+            }}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[#F8FAFC]"
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-[#059669]" />
+            <span>Cómo funciona</span>
+          </button>
+
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium hover:bg-[#F8FAFC]"
+          >
+            <Play className="h-3.5 w-3.5 text-[#059669]" />
+            <span>Video Demo (YouTube)</span>
+          </a>
+
+          {githubRepoUrl ? (
+            <a
+              href={githubRepoUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setOpen(false)}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium hover:bg-[#F8FAFC]"
+            >
+              <Code2 className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Ver el código</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onOpenCode();
+              }}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[#F8FAFC]"
+            >
+              <Code2 className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Ver el código</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onOpenPrivacy();
+            }}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium hover:bg-[#F8FAFC]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
+            <span>Aviso de Privacidad</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
