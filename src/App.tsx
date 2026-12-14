@@ -27,6 +27,7 @@ import type {
 } from '../shared/types';
 import { LegalModal } from './components/LegalModals';
 import { ProjectStorySection } from './components/ProjectStorySection';
+import { LiveEngineShowcase } from './components/LiveEngineShowcase';
 
 const GITHUB_REPO_URL = 'https://github.com/KelpieAP/conciliaya';
 
@@ -1119,6 +1120,7 @@ export default function App() {
           </div>
         </details>
 
+        <LiveEngineShowcase />
         <ProjectStorySection
           githubRepoUrl={GITHUB_REPO_URL}
           onOpenCodeModal={() => setLegalModal('code')}
