@@ -38,6 +38,12 @@ function fmt(amount: number): string {
 export default function App() {
   const [tab, setTab] = useState<'invoices' | 'reconcile' | 'accounts'>('invoices');
   const [demoMode, setDemoMode] = useState(true);
+  const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const showToast = (type: 'ok' | 'err', text: string) => {
+    setToast({ type, text });
+    window.setTimeout(() => setToast((c) => (c?.text === text ? null : c)), 4000);
+  };
   const [peyMode, setPeyMode] = useState<'production' | 'sandbox'>('sandbox');
   const [stats, setStats] = useState<ConciliaStats | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -289,8 +295,11 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || 'Error registrando CLABE');
       setClabeNumber('');
       await loadDashboard();
+      showToast('ok', `CLABE "${clabeAlias}" registrada en pey.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error registrando CLABE');
+      const msg = err instanceof Error ? err.message : 'Error registrando CLABE';
+      setError(msg);
+      showToast('err', msg);
     } finally {
       setClabeLoading(false);
     }
@@ -313,6 +322,7 @@ export default function App() {
         if (Array.isArray(data.invoices)) setInvoices(data.invoices);
         if (Array.isArray(data.bankAccounts)) setBankAccounts(data.bankAccounts);
         if (Array.isArray(data.ledger)) setLedger(data.ledger);
+        showToast('ok', 'Facturas y libro de conciliación reiniciados.');
         setTab('invoices');
         setSelectedId('inv_041');
         setChangingMethod(false);
@@ -336,6 +346,14 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white text-[#0B1220]">
+      {toast && (
+        <div className="pointer-events-auto fixed bottom-5 right-5 z-[80] max-w-sm rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-xs font-semibold shadow-xl">
+          <div className="flex items-center gap-2">
+            <span className={`h-2 w-2 rounded-full ${toast.type === 'ok' ? 'bg-[#059669]' : 'bg-rose-600'}`} />
+            <span>{toast.text}</span>
+          </div>
+        </div>
+      )}
       {/* Swiss Hairline 3-Column Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
         <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center lg:grid-cols-[290px_1fr_auto]">
@@ -377,7 +395,13 @@ export default function App() {
           <div className="px-5 py-3">
             <CompactMenu
               isDemoPesoMode={demoMode}
-              onToggleDemoPeso={() => setDemoMode((d) => !d)}
+              onToggleDemoPeso={() => {
+                setDemoMode((d) => {
+                  const next = !d;
+                  showToast('ok', next ? 'Modo Jurado ($0.01 MXN) activado.' : 'Modo Monto Real activado.');
+                  return next;
+                });
+              }}
               peyMode={peyMode}
               videoUrl="https://youtu.be/1ot1HKwLwSQ"
               githubRepoUrl={GITHUB_REPO_URL}
@@ -522,13 +546,15 @@ export default function App() {
                         <Pencil className="h-3 w-3" /> Editar monto
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setShowInvoicePrintModal(true)}
-                      className="mt-1 ml-3 inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#059669] hover:underline"
-                    >
-                      <Printer className="h-3 w-3" /> Ver / Imprimir factura
-                    </button>
+                    {activeInvoice.status !== 'paid' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowInvoicePrintModal(true)}
+                        className="mt-1 ml-3 inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#059669] hover:underline"
+                      >
+                        <Printer className="h-3 w-3" /> Ver / Imprimir factura
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -817,12 +843,16 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]">
-                    {ledger.map((tx) => (
+                    {ledger.map((tx) => {
+                      const matchedInv = tx.matchedInvoiceFolio
+                        ? invoices.find((inv) => inv.folio === tx.matchedInvoiceFolio)
+                        : null;
+                      return (
                       <tr key={tx.id}>
                         <td className="px-5 py-3.5 font-mono font-semibold">{tx.id}</td>
                         <td className="px-5 py-3.5 font-mono text-slate-500">{tx.payableType}</td>
                         <td className="px-5 py-3.5 font-mono font-bold text-[#059669]">
-                          <span>{fmt(tx.amount)} MXN</span>
+                          <span>{fmt(matchedInv && tx.amount === 0.01 ? matchedInv.amountMxn : tx.amount)} MXN</span>
                           {tx.amount === 0.01 && (
                             <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
                               Demo $0.01
@@ -839,7 +869,8 @@ export default function App() {
                           )}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
