@@ -1087,7 +1087,7 @@ export default function App() {
               : `${fmt(activeInvoice.remainingAmountMxn)} MXN`
           }
           demoNote={
-            activeInvoice.status === 'paid' && isDemoPesoMode
+            activeInvoice.status === 'paid' && demoMode
               ? 'Modo Demo Jurado: cobro real verificado vía Banxico CoDi® por $0.01 MXN'
               : undefined
           }
