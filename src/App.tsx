@@ -245,7 +245,9 @@ export default function App() {
       const data = await res.json();
       if (res.ok) {
         setSyncBanner(
-          `Consultadas ${data.fetchedFromPey} transacciones en pey · ${data.matchedCount} factura(s) conciliadas.`
+          data.fetchedFromPey === 0
+            ? 'Consultadas 0 transacciones en vivo en api.pey.mx (las pruebas rápidas locales ya están conciliadas en tu libro).'
+            : `Consultadas ${data.fetchedFromPey} transacciones en pey · ${data.matchedCount} factura(s) conciliadas.`
         );
         await loadDashboard();
       }
@@ -347,7 +349,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-white text-[#0B1220]">
       {toast && (
-        <div className="pointer-events-auto fixed bottom-5 right-5 z-[80] max-w-sm rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-xs font-semibold shadow-xl">
+        <div role="status" aria-live="polite" className="pointer-events-auto fixed bottom-5 right-5 z-[80] max-w-sm rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-xs font-semibold shadow-xl">
           <div className="flex items-center gap-2">
             <span className={`h-2 w-2 rounded-full ${toast.type === 'ok' ? 'bg-[#059669]' : 'bg-rose-600'}`} />
             <span>{toast.text}</span>
