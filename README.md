@@ -5,7 +5,7 @@
 Portal B2B de **facturación CFDI y conciliación automática** con **CoDi® QR**, **CoDi® Push**, **Links de Pago multi-abono**, **consulta de transacciones** y **registro programático de cuentas CLABE** vía **pey** a **$0.00 de comisión**.
 
 - **Demo en vivo:** https://conciliaya.onrender.com
-- **Video Demo (YouTube):** https://youtu.be/1ot1HKwLwSQ
+- **Video Demo (YouTube):** https://youtu.be/ibOkPhcIChI
 
 <!-- HACKATON-CRITERIA-START -->
 ## Guía rápida para el Jurado (5 Criterios Oficiales · Hackatón México 2026)
@@ -14,11 +14,11 @@ Portal B2B de **facturación CFDI y conciliación automática** con **CoDi® QR*
 
 | Criterio Oficial (Peso) | Segundo en Video | Qué demuestra | Evidencia en Código |
 | :--- | :---: | :--- | :--- |
-| **1. Uso de CoDi® y API de `pey` (30%)** | [`0:09` Generación QR](https://youtu.be/1ot1HKwLwSQ?t=9) · [`0:20` Escaneo real](https://youtu.be/1ot1HKwLwSQ?t=20) | Generación de QR CoDi® real en producción + escaneo en app bancaria | [server/peyClient.ts](server/peyClient.ts) |
-| **2. Impacto y relevancia (25%)** | [`0:00` Problema](https://youtu.be/1ot1HKwLwSQ?t=0) · [`0:28` Ahorro 4.06%](https://youtu.be/1ot1HKwLwSQ?t=28) | PyMEs y despachos B2B eliminan capturas de pantalla y concilian facturas en segundos | [README.md](README.md) |
-| **3. Experiencia y diseño (15%)** | [`0:09` Flujo UX](https://youtu.be/1ot1HKwLwSQ?t=9) | Panel financiero claro con cobro exacto/parcial, ocultamiento de QR al pagar y pestaña Conciliación | [src/App.tsx](src/App.tsx) |
-| **4. Ejecución técnica (15%)** | [`0:28` Webhook e Idempotencia](https://youtu.be/1ot1HKwLwSQ?t=28) | Integración multi-endpoint pey (QR, Push, Payment Links, CLABE) + webhook HMAC + pruebas automatizadas | [server/index.ts](server/index.ts) · [server/store.ts](server/store.ts) · [Pruebas automatizadas](server/__tests__/api.test.mjs) |
-| **5. Originalidad (15%)** | [`0:00` Propuesta](https://youtu.be/1ot1HKwLwSQ?t=0) · [`0:39` Ventajas](https://youtu.be/1ot1HKwLwSQ?t=39) | Conciliación automática de facturas B2B con registro de cuentas CLABE y bloqueo de dobles cobros | [src/App.tsx](src/App.tsx) |
+| **1. Uso de CoDi® y API de `pey` (30%)** | [`0:09` Generación QR](https://youtu.be/ibOkPhcIChI?t=9) · [`0:20` Escaneo real](https://youtu.be/ibOkPhcIChI?t=20) | Generación de QR CoDi® real en producción + escaneo en app bancaria | [server/peyClient.ts](server/peyClient.ts) |
+| **2. Impacto y relevancia (25%)** | [`0:00` Problema](https://youtu.be/ibOkPhcIChI?t=0) · [`0:28` Ahorro 4.06%](https://youtu.be/ibOkPhcIChI?t=28) | PyMEs y despachos B2B eliminan capturas de pantalla y concilian facturas en segundos | [README.md](README.md) |
+| **3. Experiencia y diseño (15%)** | [`0:09` Flujo UX](https://youtu.be/ibOkPhcIChI?t=9) | Panel financiero claro con cobro exacto/parcial, ocultamiento de QR al pagar y pestaña Conciliación | [src/App.tsx](src/App.tsx) |
+| **4. Ejecución técnica (15%)** | [`0:28` Webhook e Idempotencia](https://youtu.be/ibOkPhcIChI?t=28) | Integración multi-endpoint pey (QR, Push, Payment Links, CLABE) + webhook HMAC + pruebas automatizadas | [server/index.ts](server/index.ts) · [server/store.ts](server/store.ts) · [Pruebas automatizadas](server/__tests__/api.test.mjs) |
+| **5. Originalidad (15%)** | [`0:00` Propuesta](https://youtu.be/ibOkPhcIChI?t=0) · [`0:39` Ventajas](https://youtu.be/ibOkPhcIChI?t=39) | Conciliación automática de facturas B2B con registro de cuentas CLABE y bloqueo de dobles cobros | [src/App.tsx](src/App.tsx) |
 
 ## Ventajas clave frente a otras propuestas
 
