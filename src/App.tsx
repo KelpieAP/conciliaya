@@ -405,7 +405,7 @@ export default function App() {
                 });
               }}
               peyMode={peyMode}
-              videoUrl="https://youtu.be/1ot1HKwLwSQ"
+              videoUrl="https://youtu.be/ibOkPhcIChI"
               githubRepoUrl={GITHUB_REPO_URL}
               onExportCsv={handleExportCsv}
               onResetDemo={handleResetDemo}
@@ -589,7 +589,7 @@ export default function App() {
                   </div>
                   <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-slate-200">
                     <div
-                      className="progress-shimmer h-full rounded-full transition-all duration-500"
+                      className={`h-full rounded-full transition-all duration-500 ${paidPct > 0 ? 'progress-shimmer' : 'w-0 bg-transparent'}`}
                       style={{ width: `${paidPct}%` }}
                     />
                   </div>
