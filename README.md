@@ -5,6 +5,28 @@ Portal B2B de **facturación CFDI y conciliación automática** con **CoDi® QR*
 - **Demo en vivo:** https://conciliaya.onrender.com
 - **Video Demo (YouTube):** https://youtu.be/1ot1HKwLwSQ
 
+<!-- HACKATON-CRITERIA-START -->
+## Guía rápida para el Jurado (5 Criterios Oficiales · Hackatón México 2026)
+
+> Cada fila enlaza al segundo exacto del video demo (`0:57`) y al archivo de código en este repositorio:
+
+| Criterio Oficial (Peso) | Segundo en Video | Qué demuestra | Evidencia en Código |
+| :--- | :---: | :--- | :--- |
+| **1. Uso de CoDi® y API de `pey` (30%)** | [`0:09` Generación QR](https://youtu.be/1ot1HKwLwSQ?t=9) · [`0:20` Escaneo real](https://youtu.be/1ot1HKwLwSQ?t=20) | Generación de QR CoDi® real en producción + escaneo en app bancaria | [server/peyClient.ts](server/peyClient.ts) |
+| **2. Impacto y relevancia (25%)** | [`0:00` Problema](https://youtu.be/1ot1HKwLwSQ?t=0) · [`0:28` Ahorro 4.06%](https://youtu.be/1ot1HKwLwSQ?t=28) | PyMEs y despachos B2B eliminan capturas de pantalla y concilian facturas en segundos | [README.md](README.md) |
+| **3. Experiencia y diseño (15%)** | [`0:09` Flujo UX](https://youtu.be/1ot1HKwLwSQ?t=9) | Panel financiero claro con cobro exacto/parcial, ocultamiento de QR al pagar y pestaña Conciliación | [src/App.tsx](src/App.tsx) |
+| **4. Ejecución técnica (15%)** | [`0:28` Webhook e Idempotencia](https://youtu.be/1ot1HKwLwSQ?t=28) | Integración multi-endpoint pey (QR, Push, Payment Links, CLABE) + webhook HMAC + pruebas automatizadas | [server/index.ts](server/index.ts) · [server/store.ts](server/store.ts) · [Pruebas automatizadas](server/__tests__/api.test.mjs) |
+| **5. Originalidad (15%)** | [`0:00` Propuesta](https://youtu.be/1ot1HKwLwSQ?t=0) · [`0:39` Ventajas](https://youtu.be/1ot1HKwLwSQ?t=39) | Conciliación automática de facturas B2B con registro de cuentas CLABE y bloqueo de dobles cobros | [src/App.tsx](src/App.tsx) |
+
+## Ventajas clave frente a otras propuestas
+
+- **Demo web en 1 clic (sin descargas ni APKs):** funciona directo en cualquier navegador móvil o de escritorio sin instalar apps.
+- **Código 100% abierto y auditable:** frontend + backend completos en GitHub con pruebas automatizadas (`node --test`).
+- **Uso multi-endpoint real de `pey`:** `POST /codi/qr` + `POST /codi/pn` + `POST /payment-links` + `CLABE` + Standard Webhooks HMAC-SHA256.
+- **Cobros reales a `$0.01 MXN`:** modo jurado activo en producción para validar con cualquier app bancaria de México.
+<!-- HACKATON-CRITERIA-END -->
+
+
 > **Por qué nace:** Freelancers, despachos y PyMEs pierden horas conciliando transferencias a mano con capturas de pantalla o pierden hasta 4.06% en comisiones de terminal. ConciliaYa vincula cada factura con cobros reales en `api.pey.mx` y la marca liquidada o parcialmente abonada al instante, separando claramente **Pendiente por cobrar** vs. **Cobrado**.
 
 ## Para el Jurado (Verificación en 30 segundos)
