@@ -1,5 +1,7 @@
 # ConciliaYa
 
+[![CI](https://github.com/KelpieAP/conciliaya/actions/workflows/ci.yml/badge.svg)](https://github.com/KelpieAP/conciliaya/actions/workflows/ci.yml)
+
 Portal B2B de **facturación CFDI y conciliación automática** con **CoDi® QR**, **CoDi® Push**, **Links de Pago multi-abono**, **consulta de transacciones** y **registro programático de cuentas CLABE** vía **pey** a **$0.00 de comisión**.
 
 - **Demo en vivo:** https://conciliaya.onrender.com
