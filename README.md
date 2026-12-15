@@ -26,6 +26,23 @@ Portal B2B de **facturación CFDI y conciliación automática** con **CoDi® QR*
 - **Cobros reales a `$0.01 MXN`:** modo jurado activo en producción para validar con cualquier app bancaria de México.
 <!-- HACKATON-CRITERIA-END -->
 
+<!-- HACKATON-COMPARISON-START -->
+## Comparativa directa vs. alternativas actuales en México
+
+| Dimensión | **ConciliaYa (CoDi® + pey multi-endpoint)** | Transferencia SPEI + captura por WhatsApp | Pasarela con tarjeta B2B (`~3.5%–4.06%`) |
+| :--- | :--- | :--- | :--- |
+| **Comisión por factura** | **`$0.00 MXN` (0%)** | `$0.00` (horas-hombre conciliando) | `~3.5% – 4.06%` por factura |
+| **Conciliación contable** | **Automática en tiempo real** vía webhook HMAC | Manual leyendo PDFs y capturas de pantalla | Diferida 24–72 horas |
+| **Métodos `pey` integrados** | **4 canales:** `QR`, `Push`, `Payment Links`, `CLABE` | Solo CLABE manual | Solo tarjeta |
+| **Prevención de dobles cobros** | **Oculta el QR automáticamente** al liquidarse | Riesgo de pago duplicado | Riesgo de contracargo |
+
+## Evidencia técnica verificada en producción
+
+- **Cobro real a `$0.01 MXN`:** validado en entorno productivo de `pey` con escaneo en app bancaria y conciliación automática del folio.
+- **Seguridad e idempotencia:** verificación `standardwebhooks` HMAC-SHA256, idempotencia anti-duplicados y bloqueo de QR tras liquidación.
+- **Calidad comprobable:** pruebas unitarias automatizadas (`node --test server/__tests__/api.test.mjs`) y demo web en vivo con `0` errores de consola.
+<!-- HACKATON-COMPARISON-END -->
+
 
 > **Por qué nace:** Freelancers, despachos y PyMEs pierden horas conciliando transferencias a mano con capturas de pantalla o pierden hasta 4.06% en comisiones de terminal. ConciliaYa vincula cada factura con cobros reales en `api.pey.mx` y la marca liquidada o parcialmente abonada al instante, separando claramente **Pendiente por cobrar** vs. **Cobrado**.
 
